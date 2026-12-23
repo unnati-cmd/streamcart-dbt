@@ -1,0 +1,147 @@
+version: 2
+
+models:
+
+  - name: stg_orders
+    description: >
+      Cleans and deduplicates raw order events, flattens
+      nested order items, standardises customer and payment
+      attributes, and calculates gross and net amounts.
+
+    columns:
+
+      - name: event_id
+        description: Unique identifier of the source order event.
+        data_tests:
+          - unique
+          - not_null
+
+      - name: event_type
+        description: Type of customer interaction or order event.
+        data_tests:
+          - accepted_values:
+              arguments:
+                values:
+                  - order_placed
+                  - order_cancelled
+                  - add_to_cart
+                  - checkout
+                  - page_view
+
+      - name: payment_status
+        description: Standardised status of the order payment.
+        data_tests:
+          - accepted_values:
+              arguments:
+                values:
+                  - success
+                  - failed
+                  - pending
+
+      - name: currency_code
+        description: Currency code associated with the order.
+        data_tests:
+          - accepted_values:
+              arguments:
+                values:
+                  - INR
+                  - USD
+                  - GBP
+                  - AED
+                  - EUR
+          - valid_currency
+
+      - name: quantity
+        description: Number of units purchased for an order line.
+        data_tests:
+          - not_null
+
+      - name: customer_id
+        description: Identifier of the customer placing the order.
+        data_tests:
+          - not_null
+
+      - name: product_id
+        description: Identifier of the purchased product.
+        data_tests:
+          - relationships:
+              arguments:
+                to: ref('stg_products')
+                field: product_id
+
+      - name: order_date
+        description: Calendar date on which the order was placed.
+
+      - name: unit_price
+        description: Cleaned price per unit before discounts.
+
+      - name: discount_pct
+        description: Discount percentage capped at 60 percent.
+
+      - name: net_amount
+        description: Order line amount after applying discounts.
+        data_tests:
+          - dbt_expectations.expect_column_values_to_be_between:
+              arguments:
+                min_value: 0
+                max_value: 1000000
+
+      - name: customer_email
+        description: >
+          Customer email address, hashed in non-production
+          environments for PII protection.
+        data_tests:
+          - dbt_expectations.expect_column_values_to_match_regex:
+              arguments:
+                regex: '^[a-z0-9._%+-]+@[a-z0-9.-]+[.][a-z]{2,}$'
+
+
+  - name: stg_products
+    description: >
+      Extracts the latest product state from raw JSON records
+      and standardises product attributes, pricing, stock
+      information and availability.
+
+    columns:
+
+      - name: product_id
+        description: Unique identifier of the product.
+        data_tests:
+          - unique
+          - not_null
+
+      - name: product_name
+        description: Name of the product.
+
+      - name: category
+        description: Standardised product category.
+
+      - name: sub_category
+        description: Detailed classification of the product.
+
+      - name: brand
+        description: Brand associated with the product.
+
+      - name: is_available
+        description: Boolean indicating product availability.
+
+      - name: list_price
+        description: Current selling price of the product.
+        data_tests:
+          - dbt_utils.expression_is_true:
+              arguments:
+                expression: ">= cost_price"
+
+      - name: cost_price
+        description: Acquisition cost of the product.
+
+      - name: qty_on_hand
+        description: Current inventory quantity.
+
+      - name: margin_pct
+        description: Percentage margin between list price and cost.
+        data_tests:
+          - dbt_expectations.expect_column_values_to_be_between:
+              arguments:
+                min_value: 0
+                max_value: 100

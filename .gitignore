@@ -1,0 +1,32 @@
+# Credentials and local configuration
+profiles.yml
+.env
+.env.*
+!.env.example
+*.pem
+*.key
+*.p8
+
+# Python generated files
+*.pyc
+__pycache__/
+.venv/
+venv/
+
+# dbt generated files
+logs/
+target/
+dbt_packages/
+dbt_modules/
+.user.yml
+
+# Generated raw data
+scripts/raw_data/
+
+# IDE configuration
+.vscode/
+.idea/
+
+# Operating system files
+.DS_Store
+Thumbs.db

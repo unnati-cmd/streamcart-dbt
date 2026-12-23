@@ -1,0 +1,172 @@
+
+version: 2
+
+models:
+
+  - name: fct_orders
+    description: "{{ doc('streamcart_pipeline') }}"
+
+    config:
+      meta:
+        owner: 'data-eng@streamcart.com'
+        contains_pii: true
+        refresh_frequency: 'daily'
+
+    data_tests:
+      - dbt_expectations.expect_table_row_count_to_be_between:
+          arguments:
+            min_value: 1000
+
+    columns:
+
+      - name: order_line_key
+        description: "Surrogate key generated from order ID and product ID."
+
+      - name: event_id
+        description: "Identifier of the original order event."
+
+      - name: order_id
+        description: "Unique identifier of the customer order."
+
+      - name: customer_id
+        description: "Identifier of the customer placing the order."
+
+      - name: product_id
+        description: "Identifier of the product purchased."
+
+      - name: order_date
+        description: "Calendar date on which the order was placed."
+
+      - name: channel
+        description: "Standardized sales channel code."
+
+      - name: channel_label
+        description: "Human-readable sales channel name from the channel seed."
+
+      - name: channel_group
+        description: "Business grouping of the sales channel."
+
+      - name: currency_code
+        description: "Currency code associated with the transaction."
+
+      - name: payment_method
+        description: "Standardized payment method used for the order."
+
+      - name: payment_status
+        description: "Current payment status of the order."
+
+      - name: quantity
+        description: "Number of product units included in the order line."
+
+      - name: unit_price
+        description: "Price of one product unit before discounts."
+
+      - name: discount_pct
+        description: "Discount percentage applied to the order line, capped at 60 percent."
+
+      - name: gross_amount
+        description: "Order line amount before discounts, calculated as quantity multiplied by unit price."
+
+      - name: net_amount
+        description: "Order line amount after applying the discount."
+
+      - name: customer_name
+        description: "Customer name, masked in non-production environments."
+
+      - name: customer_tier
+        description: "Membership tier associated with the customer."
+
+      - name: city
+        description: "City associated with the customer."
+
+      - name: product_name
+        description: "Name of the purchased product."
+
+      - name: category
+        description: "Primary category of the purchased product."
+
+      - name: sub_category
+        description: "Secondary classification of the purchased product."
+
+      - name: brand
+        description: "Brand associated with the purchased product."
+
+      - name: margin_pct
+        description: "Product margin percentage calculated from list price and cost price."
+
+      - name: is_low_stock
+        description: "Indicates whether available inventory is below the reorder level, when known."
+
+      - name: is_discounted
+        description: "Indicates whether a discount was applied to the order line."
+
+      - name: _loaded_at
+        description: "Timestamp at which the source record was loaded."
+
+      - name: net_unit_price
+        description: "Net amount divided by quantity, rounded to two decimal places."
+
+
+  - name: dim_customers
+    description: "Customer-level dimension containing customer attributes, geographic information, purchase metrics and customer segmentation."
+
+    config:
+      meta:
+        owner: 'data-eng@streamcart.com'
+        contains_pii: true
+        refresh_frequency: 'daily'
+
+    columns:
+
+      - name: customer_id
+        description: "Unique identifier of the customer."
+
+      - name: customer_name
+        description: "Customer name, masked in non-production environments."
+
+      - name: email
+        description: "Customer email address, hashed in non-production environments."
+
+      - name: phone
+        description: "Standardized customer contact number."
+
+      - name: customer_tier
+        description: "Membership tier associated with the customer."
+
+      - name: city
+        description: "City associated with the customer."
+
+      - name: country_code
+        description: "Country code associated with the customer."
+
+      - name: country_name
+        description: "Country name obtained from the country configuration seed."
+
+      - name: region
+        description: "Geographic region obtained from the country configuration seed."
+
+      - name: currency_default
+        description: "Default currency associated with the customer's country."
+
+      - name: total_orders
+        description: "Total number of distinct successfully paid orders placed by the customer."
+
+      - name: total_gross_revenue
+        description: "Total gross amount from successfully paid customer orders."
+
+      - name: total_net_revenue
+        description: "Total net amount from successfully paid customer orders."
+
+      - name: avg_order_value
+        description: "Average net revenue per successfully paid order."
+        data_tests:
+          - dbt_expectations.expect_column_mean_to_be_between:
+              arguments:
+                min_value: 0
+                max_value: 100000
+
+      - name: customer_segment
+        description: "Customer classification as Platinum, Gold, Silver or Bronze based on successful order count."
+
+      - name: days_since_last_order
+        description: "Number of days between the most recent recorded order date and the current date."

@@ -1,0 +1,72 @@
+name: 'streamcart_dbt'
+version: '1.0.0'
+config-version: 2
+
+profile: 'streamcart_dbt'
+
+model-paths: ["models"]
+analysis-paths: ["analyses"]
+test-paths: ["tests"]
+seed-paths: ["seeds"]
+macro-paths: ["macros"]
+snapshot-paths: ["snapshots"]
+
+target-path: "target"
+
+clean-targets:
+  - "target"
+  - "dbt_packages"
+
+models:
+  streamcart_dbt:
+
+    staging:
+      +materialized: view
+
+    intermediate:
+      +materialized: ephemeral
+
+    marts:
+      +materialized: table
+
+      core:
+        +materialized: table
+
+      reporting:
+        +materialized: table
+
+seeds:
+  streamcart_dbt:
+    channel_mapping:
+      +column_types:
+        channel_code: varchar(20)
+        is_digital: boolean
+
+    country_config:
+      +column_types:
+        tax_rate_pct: float
+
+
+on-run-start:
+  - >
+    CREATE TABLE IF NOT EXISTS
+    {{ target.database }}.{{ target.schema }}.dbt_run_log (
+        run_id VARCHAR,
+        started_at TIMESTAMP,
+        target_name VARCHAR
+    )
+
+  - >
+    INSERT INTO
+    {{ target.database }}.{{ target.schema }}.dbt_run_log
+    VALUES (
+        '{{ invocation_id }}',
+        '{{ run_started_at }}',
+        '{{ target.name }}'
+    )
+
+on-run-end:
+  - >
+    GRANT SELECT ON ALL TABLES IN SCHEMA
+    {{ target.database }}.{{ target.schema }}
+    TO ROLE reporting_role
